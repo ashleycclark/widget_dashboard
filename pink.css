@@ -1,0 +1,86 @@
+/* =========================
+   HEADER (Flexdashboard)
+   ========================= */
+
+/* Covers most flexdashboard themes */
+.navbar,
+.navbar.navbar-default,
+.navbar.navbar-inverse,
+.navbar-default,
+.navbar-inverse,
+.navbar-static-top {
+  background-color: pink !important;  /* pink */
+  background-image: none !important;
+  border-color: #E75480 !important;
+}
+
+/* Title text */
+.navbar .navbar-brand,
+.navbar-default .navbar-brand,
+.navbar-inverse .navbar-brand {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+/* Header links (if any) */
+.navbar .navbar-nav > li > a,
+.navbar-default .navbar-nav > li > a,
+.navbar-inverse .navbar-nav > li > a {
+  color: #ffffff !important;
+}
+
+/* Hover */
+.navbar .navbar-nav > li > a:hover,
+.navbar-default .navbar-nav > li > a:hover,
+.navbar-inverse .navbar-nav > li > a:hover {
+  background-color: #d94a75 !important;
+}
+
+/* =========================
+   SLIDER (ionRangeSlider)
+   ========================= */
+
+/* Works across shiny skins */
+.irs-bar,
+.irs-bar-edge,
+.irs-single,
+.irs-from,
+.irs-to {
+  background: #E75480 !important;
+  border-color: #E75480 !important;
+}
+
+.irs-line {
+  background: rgba(231, 84, 128, 0.20) !important;
+}
+
+/* Newer ionRangeSlider skins used by shiny */
+.irs--shiny .irs-bar,
+.irs--modern .irs-bar,
+.irs--round .irs-bar {
+  background: #E75480 !important;
+}
+
+.irs--shiny .irs-handle > i:first-child,
+.irs--modern .irs-handle > i:first-child,
+.irs--round .irs-handle > i:first-child {
+  background: #E75480 !important;
+}
+
+/* Handle ring */
+.irs-handle {
+  border: 2px solid #E75480 !important;
+  background: #ffffff !important;
+}
+
+/* =========================
+   Inputs accents
+   ========================= */
+input[type="checkbox"]:checked {
+  accent-color: #E75480;
+}
+
+.selectize-input.focus {
+  border-color: #E75480 !important;
+  box-shadow: 0 0 0 2px rgba(231, 84, 128, 0.20) !important;
+}

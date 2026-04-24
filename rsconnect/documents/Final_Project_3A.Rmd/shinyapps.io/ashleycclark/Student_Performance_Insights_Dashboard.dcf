@@ -1,0 +1,12 @@
+name: Student_Performance_Insights_Dashboard
+title: Student_Performance_Insights_Dashboard
+username: ashleycclark
+account: ashleycclark
+server: shinyapps.io
+hostUrl: https://api.shinyapps.io/v1
+appId: 16774444
+bundleId: 11897944
+url: https://ashleycclark.shinyapps.io/Student_Performance_Insights_Dashboard/
+version: 1
+asMultiple: FALSE
+asStatic: FALSE
