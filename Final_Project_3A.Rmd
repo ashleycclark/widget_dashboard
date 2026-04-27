@@ -4,8 +4,9 @@ output:
   flexdashboard::flex_dashboard:
     orientation: columns
     vertical_layout: fill
+    css: pink.css
+    theme: lumen
 runtime: shiny
-theme: minimal
 ---
 ```{r styling, echo=FALSE, results="asis"}
 cat('
@@ -103,6 +104,10 @@ if (!file.exists(data_path)) {
   )
 }
 
+```
+
+```{r}
+
 # ---- Cleaning Variables ----
 df <- read_csv(data_path, show_col_types = FALSE) %>%
   mutate(
@@ -133,38 +138,79 @@ support_choices <- c(
   "Tutoring Sessions"       = "Tutoring_Sessions"
 )
 ```
-
-Column {data-width=240}
------------------------------------------------------------------------
-
+---
+---
+Sleep Duration vs Exam Score
+===========
+Column {data-width=350}
+----------------------------------------------------------
 ###
-
-
 ```{r}
 tags$div(
-  class = "control-box",
-  selectInput("tutor_filter","Tutoring Filter",
-              choices = c("All","Yes","No"), selected = "All"),
+  style="display:flex; flex-direction:column; gap:15px;",
 
-  sliderInput("sleep_range","Sleep Hours Range",
-              min = floor(min(df$Sleep_Hours, na.rm = TRUE)),
-              max = ceiling(max(df$Sleep_Hours, na.rm = TRUE)),
-              value = c(floor(min(df$Sleep_Hours, na.rm = TRUE)),
-                        ceiling(max(df$Sleep_Hours, na.rm = TRUE))),
-              step = 1),
+  # ================= CARD 1: TITLE + DESCRIPTION =================
+  tags$div(
+    style="
+      background:#fff;
+      border-radius:12px;
+      padding:15px 18px;
+      box-shadow:0 2px 10px rgba(0,0,0,0.08);
+    ",
 
-  checkboxInput("show_reg","Show Regression Line", FALSE),
+    tags$h4("Relationship Between Sleep Duration and Exam Performance"),
 
-  selectInput("support_focus","Highlight by Support Factor",
-              choices = support_choices,
-              selected = "Choose a Support Factor")
+    tags$p(
+      "This scatterplot explores how sleep duration is associated with student exam scores. Each point represents a student, with color indicating motivation level."
+    ),
+
+    tags$p(
+      "While students who sleep more tend to have slightly higher scores, there is substantial variation, suggesting that additional factors influence performance."
+    )
+  ),
+
+  # ================= CARD 2: CONTROLS + PLOT =================
+  tags$div(
+    style="
+      background:#fff;
+      border-radius:12px;
+      padding:15px 18px;
+      box-shadow:0 2px 10px rgba(0,0,0,0.08);
+    ",
+
+    tags$div(
+      style="display:flex; gap:20px; align-items:flex-start;",
+
+      # ---- CONTROLS (LEFT SIDE) ----
+      tags$div(
+        style="width:280px;",
+
+        selectInput("tutor_filter","Tutoring Filter",
+                    choices = c("All","Yes","No"), selected = "All"),
+
+        sliderInput("sleep_range","Sleep Hours Range",
+                    min = floor(min(df$Sleep_Hours, na.rm = TRUE)),
+                    max = ceiling(max(df$Sleep_Hours, na.rm = TRUE)),
+                    value = c(floor(min(df$Sleep_Hours, na.rm = TRUE)),
+                              ceiling(max(df$Sleep_Hours, na.rm = TRUE))),
+                    step = 1),
+
+        checkboxInput("show_reg","Show Regression Line", FALSE),
+
+        selectInput("support_focus","Highlight by Support Factor",
+                    choices = support_choices,
+                    selected = "Choose a Support Factor")
+      ),
+
+      # ---- SCATTERPLOT (RIGHT SIDE) ----
+      tags$div(
+        style="flex-grow:1;",
+        plotlyOutput("plot")
+      )
+    )
+  )
 )
 ```
-
-
-column{data-width=780}
------------------------------------------------------------------------
-### 
 
 ```{r}
 filtered_df <- reactive({
@@ -175,9 +221,28 @@ filtered_df <- reactive({
     )
 
   if (input$tutor_filter == "Yes") {
-  d <- d %>% filter(Tutoring_Sessions > 0)
-} else if (input$tutor_filter == "No") {
-  d <- d %>% filter(Tutoring_Sessions == 0)
+    d <- d %>% filter(Tutoring_Sessions > 0)
+  } else if (input$tutor_filter == "No") {
+    d <- d %>% filter(Tutoring_Sessions == 0)
+  }
+
+  d
+}
+)
+```
+
+```{r}
+filtered_df <- reactive({
+  d <- df %>%
+    filter(
+      Sleep_Hours >= input$sleep_range[1],
+      Sleep_Hours <= input$sleep_range[2]
+    )
+
+  if (input$tutor_filter == "Yes") {
+    d <- d %>% filter(Tutoring_Sessions > 0)
+  } else if (input$tutor_filter == "No") {
+    d <- d %>% filter(Tutoring_Sessions == 0)
   }
 
   d
@@ -187,75 +252,86 @@ highlight_df <- reactive({
   d <- filtered_df()
 
   flag <- switch(
-  input$support_focus,
-  "Access_to_Resources" = d$Access_to_Resources == "High",
-  "Teacher_Quality"     = d$Teacher_Quality == "High",
-  "Tutoring_Sessions"   = d$Tutoring_Sessions > 0,
-  FALSE
-)
+    input$support_focus,
+    "Access_to_Resources" = d$Access_to_Resources == "High",
+    "Teacher_Quality"     = d$Teacher_Quality == "High",
+    "Tutoring_Sessions"   = d$Tutoring_Sessions > 0,
+    FALSE
+  )
 
   d %>% mutate(highlight_flag = flag)
 })
 
-renderPlotly({
+output$plot <- renderPlotly({
   d <- highlight_df()
 
-  # Motivation colors: red = low, grey = medium, black = high
-  colors <- c("Low"="pink","Medium"="grey","High"="black")
+  motivation_colors <- c(
+    "Low"    = "#F7C6D9",
+    "Medium" = "#B0B0B0",
+    "High"   = "#000000"
+  )
 
-  # Use TWO traces for highlight vs non-highlight (avoids layout glitches)
-  p <- plot_ly() %>%
+  p <- plot_ly(height = 450) %>%
     add_markers(
-      data = d %>% filter(highlight_flag),
-      x = ~Sleep_Hours, y = ~Exam_Score,
-      color = ~Motivation_Level, colors = colors,
-      marker = list(size = 9, opacity = 1),
+      data = d %>% filter(!highlight_flag),
+      x = ~Sleep_Hours,
+      y = ~Exam_Score,
+      color = ~Motivation_Level,
+      colors = motivation_colors,
+      marker = list(size = 9, opacity = 0.7),
       text = ~paste0(
-        "Sleep: ", Sleep_Hours,
-        "<br>Score: ", Exam_Score,
-        "<br>Attendance: ", Attendance,
-        "<br>Tutoring: ", Tutoring_Sessions,
-        "<br>Resources: ", Access_to_Resources,
-        "<br>Teacher Quality: ", Teacher_Quality
+        "<b>Sleep Hours:</b> ", Sleep_Hours,
+        "<br><b>Exam Score:</b> ", Exam_Score,
+        "<br><b>Motivation Level:</b> ", Motivation_Level,
+        "<br><b>Tutoring Sessions:</b> ", Tutoring_Sessions,
+        "<br><b>Access to Resources:</b> ", Access_to_Resources,
+        "<br><b>Teacher Quality:</b> ", Teacher_Quality
       ),
       hoverinfo = "text",
-      name = ~Motivation_Level
+      showlegend = TRUE
+    ) %>%
+    add_markers(
+      data = d %>% filter(highlight_flag),
+      x = ~Sleep_Hours,
+      y = ~Exam_Score,
+      color = ~Motivation_Level,
+      colors = motivation_colors,
+      marker = list(size = 9, opacity = 0.3),
+      text = ~paste0(
+        "<b>Sleep Hours:</b> ", Sleep_Hours,
+        "<br><b>Exam Score:</b> ", Exam_Score,
+        "<br><b>Motivation Level:</b> ", Motivation_Level
+      ),
+      hoverinfo = "text",
+      showlegend = FALSE
     ) %>%
     layout(
-      title = "<b>Relationship Between Sleep Duration and Exam Performance</b>",
-      autosize = TRUE,
-      margin = list(l = 55, r = 15, t = 60, b = 55),
       xaxis = list(title = "Sleep Hours"),
-      yaxis = list(title = "Exam Score"),
-      legend = list(
-    title = list(text = "<b>Motivation Level</b>"),
-    range = c(0, 100)
+      yaxis = list(title = "Exam Score", range = c(50, 110)),
+      legend = list(title = list(text = "<b>Motivation Level</b>"))
     ) %>%
     config(responsive = TRUE)
-)
 
-  if (isTRUE(input$show_reg) && nrow(d) >= 2) {
+  if (input$show_reg && nrow(d) > 2) {
     fit <- lm(Exam_Score ~ Sleep_Hours, data = d)
-    xs <- seq(min(d$Sleep_Hours, na.rm = TRUE),
-              max(d$Sleep_Hours, na.rm = TRUE),
-              length.out = 100)
+    xs <- seq(min(d$Sleep_Hours), max(d$Sleep_Hours), length.out = 100)
     ys <- predict(fit, newdata = data.frame(Sleep_Hours = xs))
 
     p <- p %>% add_lines(
-      x = xs, y = ys,
+      x = xs,
+      y = ys,
       name = "Regression Line",
-      inherit = FALSE,
-      hoverinfo = "skip"
+      line = list(color = "#E75480", width = 2),
+      inherit = FALSE
     )
   }
 
   p
 })
+
 ```
-
------------------------------------------------------------------------
-### 
-
+Support Factors
+===========
 ```{r}
 # Uses your existing filtered_df() if present; otherwise uses df
 reg_data <- reactive({
@@ -323,32 +399,123 @@ reg_importance <- reactive({
   list(imp = imp, fit = fit, n = nrow(d2))
 })
 
-renderPlotly({
-  out <- reg_importance()
-  imp <- out$imp
+tags$div(
+  style="display:flex; flex-direction:column; gap:15px;",
 
-  # Remove underscores for display
-  imp <- imp %>%
-    mutate(variable_pretty = gsub("_", " ", variable))
+  # ================= CARD 1: TEXT =================
+  tags$div(
+    style="
+      background:#fff;
+      border-radius:12px;
+      padding:15px 18px;
+      box-shadow:0 2px 10px rgba(0,0,0,0.08);
+    ",
 
-  plot_ly(
-    data = imp,
-    x = ~importance,
-    y = ~reorder(variable_pretty, importance),
-    type = "bar",
-    orientation = "h",
-    marker = list(color = "#E75480"),
-    hovertemplate = paste0(
-      "<b>Support Factor:</b> %{y}<br>",
-      "<b>Importance Level:</b> %{x:.3f}<br>",
-      "<extra></extra>"
+    tags$h4("Key Drivers of Exam Performance"),
+
+    tags$p(
+      "This chart shows which student support factors are most strongly associated with exam scores. "
+    ),
+
+    tags$p(
+      "The importance level reflects how strongly each factor contributes to predicting exam performance in the regression model."
     )
-  ) %>%
-    layout(
-      title = "<b>Relative Importance of Support Factors in Predicting Exam Scores</b>",
-      xaxis = list(title = "Importance Level"),
-      yaxis = list(title = "")
-    ) %>%
-    config(responsive = TRUE)
-})
+  ),
+
+  # ================= CARD 2: PLOT =================
+  tags$div(
+    style="
+      background:#fff;
+      border-radius:12px;
+      padding:15px 18px;
+      box-shadow:0 2px 10px rgba(0,0,0,0.08);
+    ",
+
+    renderPlotly({
+      out <- reg_importance()
+      imp <- out$imp
+
+      imp <- imp %>%
+        mutate(variable_pretty = gsub("_", " ", variable))
+
+      plot_ly(
+        data = imp,
+        x = ~importance,
+        y = ~reorder(variable_pretty, importance),
+        type = "bar",
+        orientation = "h",
+        marker = list(color = "#E75480"),
+        hovertemplate = paste0(
+          "<b>Support Factor:</b> %{y}<br>",
+          "<b>Importance Level:</b> %{x:.3f}<br>",
+          "<extra></extra>"
+        )
+      ) %>%
+        layout(
+          xaxis = list(title = "Importance Level"),
+          yaxis = list(title = "")
+        ) %>%
+        config(responsive = TRUE)
+    })
+  )
+)
+```
+Data Description
+===========
+Column {data-width=350}
+------------------------------------------------------------
+### 
+```{r}
+tags$div(
+  style="display:flex; flex-direction:column; gap:15px; font-size:16px; line-height:1.6;",
+
+  # Card 1
+  tags$div(
+    style="
+      background:#fff;
+      border-radius:12px;
+      padding:15px 18px;
+      box-shadow:0 2px 10px rgba(0,0,0,0.08);
+    ",
+    
+    tags$h4("Dataset Overview"),
+    tags$p("The Student Performance Factors dataset looks at how different parts of a student’s life connect to their academic performance. It includes things like study time, attendance, sleep, tutoring sessions, and exam scores. It also captures background factors such as family income, school type, teacher quality, and access to learning resources. Together, these variables help show the bigger picture of what might support or challenge a student’s success in school. It’s often used to explore patterns in performance and understand what influences exam outcomes."),
+    
+    tags$ul(
+      tags$li("Exam Score = outcome"),
+      tags$li("Sleep Hours = behavior"),
+      tags$li("Attendance = engagement"),
+      tags$li("Tutoring Sessions = support")
+    )
+  ),
+
+  # Card 2
+  tags$div(
+    style="
+      background:#fff;
+      border-radius:12px;
+      padding:15px 18px;
+      box-shadow:0 2px 10px rgba(0,0,0,0.08);
+    ",
+    
+    tags$h4("Dashboard Impact"),
+    tags$p("This dashboard helps identify which behavioral and support factors are most strongly associated with student exam performance, turning complex education data into clear, actionable insights. It can guide educators and policymakers toward targeted interventions that improve academic outcomes by showing where support resources are likely to have the greatest impact.")
+  )
+)
+```
+Github Repository
+===========
+Column {data-width=350}
+------------------------------------------------------
+### 
+```{r}
+tags$div(
+  style = "text-align:center; padding:30px;",
+  tags$a(
+    href = "https://github.com/ashleycclark/widget_dashboard",
+    target = "_blank",
+    style = "font-size:18px; color:#E75480; font-weight:bold;",
+    "🌸 View Project on GitHub"
+  )
+)
 ```
